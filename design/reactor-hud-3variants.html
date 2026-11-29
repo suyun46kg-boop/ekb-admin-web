@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EKB Admin — Reactor HUD · 3 варианта</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --arc: #38bdf8;
+      --arc-hot: #7dd3fc;
+      --arc-ice: #e0f2fe;
+      --red: #dc2626;
+      --red-hot: #f87171;
+      --gold: #fbbf24;
+      --white: #f8fafc;
+      --muted: rgba(226, 232, 240, .62);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: #020617;
+      color: var(--white);
+      font-family: "Rajdhani", system-ui, sans-serif;
+    }
+
+    .switcher {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; gap: .5rem; flex-wrap: wrap; align-items: center;
+      padding: .75rem 1rem;
+      background: rgba(2, 6, 23, .92);
+      border-bottom: 1px solid rgba(56, 189, 248, .25);
+      backdrop-filter: blur(12px);
+    }
+    .switcher h1 {
+      flex: 1 1 auto; margin: 0;
+      font: 700 .72rem "Orbitron", sans-serif;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--arc-hot);
+    }
+    .switcher button {
+      font: 600 .65rem "Orbitron", sans-serif;
+      letter-spacing: .12em; text-transform: uppercase;
+      padding: .55rem .85rem;
+      border: 1px solid rgba(56, 189, 248, .4);
+      border-radius: 8px;
+      background: transparent; color: var(--arc-hot);
+      cursor: pointer;
+    }
+    .switcher button.active {
+      background: rgba(56, 189, 248, .18);
+      box-shadow: inset 0 0 14px rgba(56, 189, 248, .3), 0 0 14px rgba(56, 189, 248, .25);
+      color: var(--arc-ice);
+    }
+
+    .variant { display: none; }
+    .variant.active { display: block; }
+    .stage {
+      min-height: calc(100vh - 58px);
+      display: grid; place-items: center;
+      padding: 1.5rem 1rem 3rem;
+      position: relative; overflow: hidden;
+    }
+    .phone {
+      width: min(390px, 100%);
+      border-radius: 34px;
+      overflow: hidden;
+      position: relative;
+    }
+    .screen { min-height: 780px; position: relative; padding: 0 1.1rem 5.8rem; }
+    .status {
+      display: flex; justify-content: space-between;
+      padding: .85rem .1rem .4rem;
+      font: .7rem "Share Tech Mono", monospace;
+      letter-spacing: .1em; opacity: .75;
+    }
+    .mono { font-family: "Share Tech Mono", monospace; }
+    .orb { font-family: "Orbitron", sans-serif; }
+    .caption {
+      position: absolute; bottom: 16px; left: 0; right: 0;
+      text-align: center;
+      font: .62rem "Orbitron", sans-serif;
+      letter-spacing: .2em; text-transform: uppercase;
+      color: rgba(248, 250, 252, .45);
+    }
+    .nav {
+      position: absolute; left: 12px; right: 12px; bottom: 14px;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: .55rem .3rem;
+      font: .58rem "Orbitron", sans-serif;
+      letter-spacing: .06em; text-transform: uppercase;
+      text-align: center;
+    }
+    .nav span { display: grid; gap: .25rem; place-items: center; opacity: .5; }
+    .nav span.on { opacity: 1; }
+    .nav i {
+      font-style: normal; width: 26px; height: 22px;
+      display: grid; place-items: center; font-size: .8rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinRev { to { transform: rotate(-360deg); } }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.07); filter: brightness(1.25); }
+    }
+    @keyframes scan {
+      0% { top: 0; opacity: 0; } 10% { opacity: .7; } 90% { opacity: .7; } 100% { top: 100%; opacity: 0; }
+    }
+    @keyframes blink { 50% { opacity: .25; } }
+    @keyframes flicker {
+      0%, 100% { opacity: .9; } 47% { opacity: .9; } 48% { opacity: .55; } 49% { opacity: .9; }
+    }
+    @keyframes stream { to { background-position: 0 -200px; } }
+
+    /* ================= 2A · ARC CORE ================= */
+    .a .stage {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(56, 189, 248, .2), transparent 45%),
+        linear-gradient(180deg, #020617, #0b1224 50%, #020617);
+    }
+    .a .stage::before {
+      content: ""; position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, .06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, .06) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+    }
+    .a .phone {
+      background: #040812;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, .3), 0 40px 100px rgba(0, 0, 0, .7), 0 0 70px rgba(56, 189, 248, .18);
+    }
+    .a .screen {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(56, 189, 248, .22), transparent 40%),
+        linear-gradient(180deg, #07111f, #040912);
+    }
+    .a .scanline {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--arc), transparent);
+      animation: scan 3.4s linear infinite;
+    }
+    .a .title { text-align: center; margin-top: .4rem; }
+    .a .title small {
+      display: block;
+      font: .6rem "Orbitron", sans-serif; letter-spacing: .3em;
+      color: var(--arc-hot); text-transform: uppercase;
+    }
+    .a .title strong {
+      display: block; margin-top: .3rem;
+      font: 900 1.3rem "Orbitron", sans-serif; letter-spacing: .22em;
+      color: var(--arc-hot); text-shadow: 0 0 22px rgba(56, 189, 248, .6);
+    }
+    .a .reactor {
+      width: 190px; height: 190px; margin: 1.1rem auto .6rem;
+      position: relative; display: grid; place-items: center;
+    }
+    .a .ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, .45);
+      box-shadow: 0 0 40px rgba(56, 189, 248, .3), inset 0 0 30px rgba(56, 189, 248, .18);
+    }
+    .a .ring.r2 {
+      inset: 18px; border: 2px dashed rgba(56, 189, 248, .5);
+      box-shadow: none; animation: spin 14s linear infinite;
+    }
+    .a .ring.r3 {
+      inset: 38px;
+      border: 6px solid transparent;
+      border-top-color: rgba(125, 211, 252, .8);
+      border-bottom-color: rgba(125, 211, 252, .8);
+      box-shadow: none; animation: spinRev 6s linear infinite;
+    }
+    .a .core {
+      width: 70px; height: 70px; border-radius: 50%;
+      background: radial-gradient(circle, #fff, #7dd3fc 35%, #0284c7 75%);
+      box-shadow: 0 0 50px rgba(56, 189, 248, .9), 0 0 100px rgba(56, 189, 248, .4);
+      animation: pulse 2.2s ease-in-out infinite;
+      display: grid; place-items: center;
+      font: 900 1.05rem "Orbitron", sans-serif; color: #062035;
+    }
+    .a .reactor-label {
+      text-align: center;
+      font: .7rem "Share Tech Mono", monospace; letter-spacing: .2em;
+      color: var(--arc-hot);
+    }
+    .a .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: .5rem; margin-top: 1.1rem;
+    }
+    .a .stat {
+      padding: .7rem .5rem; text-align: center;
+      background: rgba(8, 20, 40, .7);
+      border: 1px solid rgba(56, 189, 248, .3);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+    .a .stat b {
+      display: block; font: 700 1.2rem "Orbitron", sans-serif;
+      color: var(--arc-hot); text-shadow: 0 0 12px rgba(56, 189, 248, .5);
+    }
+    .a .stat small { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+    .a .cmd { margin-top: 1rem; display: grid; gap: .5rem; }
+    .a .cmd div {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: .75rem .9rem;
+      background: rgba(8, 20, 40, .55);
+      border: 1px solid rgba(56, 189, 248, .2);
+      border-left: 3px solid var(--arc);
+      font: .78rem "Share Tech Mono", monospace; letter-spacing: .06em;
+    }
+    .a .cmd em { font-style: normal; color: var(--arc-hot); }
+    .a .nav {
+      background: rgba(4, 10, 22, .94);
+      border: 1px solid rgba(56, 189, 248, .3);
+      border-radius: 12px;
+    }
+    .a .nav span.on { color: var(--arc-hot); }
+    .a .nav span.on i {
+      background: rgba(56, 189, 248, .2);
+      border: 1px solid rgba(56, 189, 248, .55);
+      border-radius: 6px;
+    }
+
+    /* ================= 2B · MARK RED HUD ================= */
+    .b .stage {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(220, 38, 38, .32), transparent 50%),
+        radial-gradient(circle at 50% 60%, rgba(56, 189, 248, .12), transparent 45%),
+        linear-gradient(180deg, #12060a, #0a0a12 60%, #050508);
+    }
+    .b .phone {
+      background: #0b0709;
+      box-shadow: 0 0 0 1px rgba(220, 38, 38, .4), 0 40px 110px rgba(60, 0, 0, .6), 0 0 60px rgba(251, 191, 36, .1);
+    }
+    .b .screen {
+      background:
+        radial-gradient(circle at 50% 30%, rgba(56, 189, 248, .14), transparent 35%),
+        linear-gradient(180deg, #1a0a0e, #0c0709 60%, #08060a);
+    }
+    .b .visor {
+      position: absolute; inset: 48px 10px auto; height: 300px;
+      pointer-events: none;
+    }
+    .b .visor::before, .b .visor::after {
+      content: ""; position: absolute; top: 0; width: 40%; height: 100%;
+      border-top: 2px solid rgba(248, 113, 113, .55);
+    }
+    .b .visor::before { left: 0; border-left: 2px solid rgba(248, 113, 113, .55); clip-path: polygon(0 0, 100% 0, 100% 12%, 14% 12%, 14% 100%, 0 100%); }
+    .b .visor::after { right: 0; border-right: 2px solid rgba(248, 113, 113, .55); clip-path: polygon(0 0, 100% 0, 100% 100%, 86% 100%, 86% 12%, 0 12%); }
+    .b .head { display: flex; justify-content: space-between; align-items: flex-end; margin-top: .9rem; position: relative; }
+    .b .head small {
+      display: block;
+      font: .6rem "Orbitron", sans-serif; letter-spacing: .3em;
+      color: var(--red-hot); text-transform: uppercase;
+    }
+    .b .head strong {
+      display: block; margin-top: .2rem;
+      font: 900 1.45rem "Orbitron", sans-serif; letter-spacing: .1em;
+      background: linear-gradient(90deg, #fde68a, #fbbf24 40%, #f87171);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .b .mark {
+      font: .65rem "Share Tech Mono", monospace; color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, .5); padding: .25rem .45rem;
+    }
+    .b .reticle {
+      width: 210px; height: 210px; margin: 1.2rem auto .5rem;
+      position: relative; display: grid; place-items: center;
+    }
+    .b .reticle .o {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1px solid rgba(248, 113, 113, .5);
+    }
+    .b .reticle .o2 {
+      position: absolute; inset: 22px; border-radius: 50%;
+      border: 2px solid transparent;
+      border-left-color: var(--red-hot); border-right-color: var(--red-hot);
+      animation: spin 8s linear infinite;
+    }
+    .b .reticle .cross {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(rgba(248, 113, 113, .5), rgba(248, 113, 113, .5)) center / 1px 100% no-repeat,
+        linear-gradient(90deg, rgba(248, 113, 113, .5), rgba(248, 113, 113, .5)) center / 100% 1px no-repeat;
+      mask-image: radial-gradient(circle, transparent 48px, #000 50px, #000 70%, transparent 72%);
+    }
+    .b .reticle .core {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: radial-gradient(circle, #fff, #7dd3fc 35%, #0369a1 80%);
+      box-shadow: 0 0 40px rgba(56, 189, 248, .85);
+      animation: pulse 2.2s ease-in-out infinite;
+      display: grid; place-items: center;
+      font: 900 .8rem "Orbitron", sans-serif; color: #062035;
+    }
+    .b .tag {
+      position: absolute;
+      font: .62rem "Share Tech Mono", monospace; letter-spacing: .08em;
+      color: var(--red-hot);
+      background: rgba(20, 6, 8, .85); padding: .2rem .4rem;
+      border: 1px solid rgba(248, 113, 113, .4);
+    }
+    .b .tag.t1 { top: 6px; right: -18px; }
+    .b .tag.t2 { bottom: 12px; left: -24px; color: var(--gold); border-color: rgba(251, 191, 36, .45); }
+    .b .bars { display: grid; gap: .55rem; margin-top: 1rem; }
+    .b .bar { font: .72rem "Share Tech Mono", monospace; letter-spacing: .08em; }
+    .b .bar div { display: flex; justify-content: space-between; margin-bottom: .25rem; }
+    .b .bar div span:last-child { color: var(--gold); }
+    .b .track {
+      height: 8px; background: rgba(255, 255, 255, .06);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+    .b .fill {
+      height: 100%;
+      background: linear-gradient(90deg, #991b1b, #f87171 60%, #fbbf24);
+      box-shadow: 0 0 12px rgba(248, 113, 113, .6);
+    }
+    .b .alert {
+      margin-top: 1rem; padding: .75rem .9rem;
+      display: flex; gap: .7rem; align-items: center;
+      background: linear-gradient(90deg, rgba(220, 38, 38, .25), rgba(220, 38, 38, .05));
+      border: 1px solid rgba(248, 113, 113, .45);
+      font: .78rem "Share Tech Mono", monospace;
+    }
+    .b .alert i {
+      font-style: normal; color: var(--red-hot); font-size: 1rem;
+      animation: blink 1.2s steps(2) infinite;
+    }
+    .b .nav {
+      background: linear-gradient(180deg, rgba(30, 8, 12, .95), rgba(10, 6, 8, .98));
+      border: 1px solid rgba(248, 113, 113, .35);
+      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+    }
+    .b .nav span.on { color: var(--gold); }
+    .b .nav span.on i {
+      background: linear-gradient(135deg, #dc2626, #7f1d1d);
+      color: #fff; box-shadow: 0 0 12px rgba(220, 38, 38, .6);
+    }
+
+    /* ================= 2C · JARVIS HOLOGRAM ================= */
+    .c .stage {
+      background:
+        radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, .28), transparent 50%),
+        linear-gradient(180deg, #01030a, #020a18 60%, #031327);
+    }
+    .c .phone {
+      background: rgba(3, 12, 26, .9);
+      box-shadow: 0 0 0 1px rgba(125, 211, 252, .35), 0 0 90px rgba(56, 189, 248, .22), 0 40px 100px rgba(0, 0, 0, .7);
+    }
+    .c .screen {
+      background:
+        repeating-linear-gradient(0deg, rgba(125, 211, 252, .04) 0 2px, transparent 2px 4px),
+        radial-gradient(circle at 50% 30%, rgba(56, 189, 248, .2), transparent 45%),
+        linear-gradient(180deg, rgba(4, 18, 36, .95), rgba(2, 8, 18, .98));
+      animation: flicker 6s infinite;
+    }
+    .c .data {
+      position: absolute; top: 40px; right: 8px; width: 46px; height: 260px;
+      font: .55rem/1.25 "Share Tech Mono", monospace;
+      color: rgba(125, 211, 252, .35);
+      overflow: hidden; word-break: break-all;
+      mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent);
+    }
+    .c .data p { margin: 0; animation: stream 8s linear infinite; }
+    .c .greet { margin-top: 1rem; }
+    .c .greet small {
+      font: .6rem "Orbitron", sans-serif; letter-spacing: .3em;
+      color: rgba(125, 211, 252, .7); text-transform: uppercase;
+    }
+    .c .greet h2 {
+      margin: .35rem 0 .2rem;
+      font: 500 1.6rem "Orbitron", sans-serif; letter-spacing: .04em;
+      color: var(--arc-ice);
+      text-shadow: 0 0 18px rgba(125, 211, 252, .5);
+    }
+    .c .greet p {
+      margin: 0; font: .78rem "Share Tech Mono", monospace;
+      color: rgba(186, 230, 253, .7);
+    }
+    .c .greet p::after { content: "▌"; animation: blink 1s steps(2) infinite; color: var(--arc-hot); }
+    .c .holo {
+      height: 200px; margin: 1.1rem 0 .4rem; position: relative;
+      display: grid; place-items: center;
+      perspective: 500px;
+    }
+    .c .plate {
+      position: absolute; bottom: 4px;
+      width: 220px; height: 46px; border-radius: 50%;
+      border: 1px solid rgba(125, 211, 252, .55);
+      box-shadow: 0 0 30px rgba(56, 189, 248, .5), inset 0 0 20px rgba(56, 189, 248, .35);
+    }
+    .c .beam {
+      position: absolute; bottom: 26px;
+      width: 200px; height: 170px;
+      background: linear-gradient(0deg, rgba(56, 189, 248, .28), transparent);
+      clip-path: polygon(10% 100%, 90% 100%, 70% 0, 30% 0);
+    }
+    .c .globe {
+      width: 112px; height: 112px; border-radius: 50%;
+      position: relative; margin-bottom: 30px;
+      border: 1px solid rgba(125, 211, 252, .7);
+      box-shadow: 0 0 30px rgba(56, 189, 248, .5), inset 0 0 30px rgba(56, 189, 248, .3);
+      background:
+        repeating-linear-gradient(90deg, transparent 0 13px, rgba(125, 211, 252, .28) 13px 14px),
+        repeating-linear-gradient(0deg, transparent 0 13px, rgba(125, 211, 252, .2) 13px 14px);
+      animation: spin 20s linear infinite;
+    }
+    .c .globe::after {
+      content: ""; position: absolute; inset: 22px; border-radius: 50%;
+      border: 1px solid rgba(125, 211, 252, .5);
+    }
+    .c .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+    .c .gauge { text-align: center; }
+    .c .gauge .g {
+      width: 74px; height: 74px; margin: 0 auto .35rem; border-radius: 50%;
+      display: grid; place-items: center;
+      background:
+        radial-gradient(circle, rgba(3, 12, 26, 1) 58%, transparent 60%),
+        conic-gradient(var(--arc-hot) calc(var(--p) * 1%), rgba(125, 211, 252, .12) 0);
+      box-shadow: 0 0 18px rgba(56, 189, 248, .3);
+      font: 700 .9rem "Orbitron", sans-serif; color: var(--arc-ice);
+    }
+    .c .gauge small {
+      font: .62rem "Share Tech Mono", monospace; letter-spacing: .1em;
+      color: rgba(186, 230, 253, .65); text-transform: uppercase;
+    }
+    .c .log {
+      margin-top: 1rem; padding: .75rem .85rem;
+      border: 1px solid rgba(125, 211, 252, .25);
+      background: rgba(56, 189, 248, .05);
+      border-radius: 14px;
+      font: .72rem/1.6 "Share Tech Mono", monospace;
+      color: rgba(186, 230, 253, .8);
+    }
+    .c .log b { color: var(--arc-hot); font-weight: 400; }
+    .c .nav {
+      background: rgba(3, 14, 30, .78);
+      border: 1px solid rgba(125, 211, 252, .3);
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 30px rgba(56, 189, 248, .2);
+    }
+    .c .nav span.on { color: var(--arc-ice); }
+    .c .nav span.on i {
+      border-radius: 50%; width: 24px; height: 24px;
+      background: radial-gradient(circle, rgba(125, 211, 252, .45), transparent 70%);
+      box-shadow: 0 0 14px rgba(125, 211, 252, .6);
+    }
+  </style>
+</head>
+<body>
+  <div class="switcher">
+    <h1>Reactor HUD · 3 варианта</h1>
+    <button class="active" data-v="a">2A · Arc Core</button>
+    <button data-v="b">2B · Mark Red HUD</button>
+    <button data-v="c">2C · JARVIS Hologram</button>
+  </div>
+
+  <!-- 2A -->
+  <section class="variant a active" id="a">
+    <div class="stage">
+      <div class="phone">
+        <div class="screen">
+          <div class="scanline"></div>
+          <div class="status"><span>21:07</span><span>SYS · ONLINE</span></div>
+          <div class="title">
+            <small>Stark Protocol</small>
+            <strong>EKB // ADMIN</strong>
+          </div>
+          <div class="reactor">
+            <div class="ring"></div>
+            <div class="ring r2"></div>
+            <div class="ring r3"></div>
+            <div class="core">128</div>
+          </div>
+          <div class="reactor-label">ACTIVE DEVICES · POWER 97%</div>
+          <div class="stats">
+            <div class="stat"><b>14</b><small>subs</small></div>
+            <div class="stat"><b>7</b><small>slides</small></div>
+            <div class="stat"><b>5</b><small>top</small></div>
+          </div>
+          <div class="cmd">
+            <div><span>&gt; BROADCAST.SEND</span><em>READY</em></div>
+            <div><span>&gt; CAROUSEL.SYNC</span><em>7 / 7</em></div>
+            <div><span>&gt; MOD.QUEUE</span><em>3 PENDING</em></div>
+          </div>
+          <nav class="nav">
+            <span class="on"><i>◈</i>HUD</span>
+            <span><i>◎</i>Push</span>
+            <span><i>▣</i>Media</span>
+            <span><i>★</i>Top</span>
+            <span><i>⚠</i>Mod</span>
+          </nav>
+        </div>
+      </div>
+      <p class="caption">2A · реактор в центре · сетка · терминальные команды</p>
+    </div>
+  </section>
+
+  <!-- 2B -->
+  <section class="variant b" id="b">
+    <div class="stage">
+      <div class="phone">
+        <div class="screen">
+          <div class="visor"></div>
+          <div class="status"><span>MK-85</span><span>ARMOR · 100%</span></div>
+          <div class="head">
+            <div>
+              <small>Target Acquired</small>
+              <strong>EKB ADMIN</strong>
+            </div>
+            <span class="mark">MARK 85</span>
+          </div>
+          <div class="reticle">
+            <div class="o"></div>
+            <div class="o2"></div>
+            <div class="cross"></div>
+            <div class="core">LOCK</div>
+            <span class="tag t1">ДЕВАЙСЫ 128</span>
+            <span class="tag t2">ПОДПИСКИ 14</span>
+          </div>
+          <div class="bars">
+            <div class="bar">
+              <div><span>КВАРТИРА</span><span>42</span></div>
+              <div class="track"><div class="fill" style="width:84%"></div></div>
+            </div>
+            <div class="bar">
+              <div><span>РАБОТА</span><span>28</span></div>
+              <div class="track"><div class="fill" style="width:56%"></div></div>
+            </div>
+            <div class="bar">
+              <div><span>АВТО</span><span>19</span></div>
+              <div class="track"><div class="fill" style="width:38%"></div></div>
+            </div>
+          </div>
+          <div class="alert"><i>▲</i><span>3 ЖАЛОБЫ · ТРЕБУЕТСЯ ПРОВЕРКА</span></div>
+          <nav class="nav">
+            <span class="on"><i>◆</i>HUD</span>
+            <span><i>◇</i>Push</span>
+            <span><i>◇</i>Media</span>
+            <span><i>◇</i>Top</span>
+            <span><i>◇</i>Mod</span>
+          </nav>
+        </div>
+      </div>
+      <p class="caption">2B · визор шлема · красно-золотая броня · прицел</p>
+    </div>
+  </section>
+
+  <!-- 2C -->
+  <section class="variant c" id="c">
+    <div class="stage">
+      <div class="phone">
+        <div class="screen">
+          <div class="data"><p>01A7F3C9 E2B4 77D0 91FF 3C2A B8E1 04D9 6F2C A1B3 99E0 5D7A 2C4F 81B6 E3D0 7A9C 4F1E B2D8 06C3 9E7F 1A5B D4C2 8F0E 3B6A 72D1 C9E4 05F8 A3B7 6D2C 1E9F 84A0 F7C3 2B5D 9A1E 6C4F 03D8 B7E2 5F9A 1C3D 8E6B 4A0F D2C7 9B1E 37F5 A8D4 0C6E 5B2A F1D9 7E3C 46B8 2A0D C5F1 9E7B 13A6 D8C4 6F2E 0B9A</p></div>
+          <div class="status"><span>J.A.R.V.I.S.</span><span>LINK ◉</span></div>
+          <div class="greet">
+            <small>Доброй ночи, сэр</small>
+            <h2>Все системы<br>в норме</h2>
+            <p>Анализ аудитории завершён</p>
+          </div>
+          <div class="holo">
+            <div class="beam"></div>
+            <div class="plate"></div>
+            <div class="globe"></div>
+          </div>
+          <div class="gauges">
+            <div class="gauge"><div class="g" style="--p:86">128</div><small>девайсы</small></div>
+            <div class="gauge"><div class="g" style="--p:42">14</div><small>подписки</small></div>
+            <div class="gauge"><div class="g" style="--p:100">5</div><small>топ</small></div>
+          </div>
+          <div class="log">
+            <b>[21:04]</b> Пуш «Квартиры» → 42 устройства<br>
+            <b>[20:51]</b> Слайд #7 опубликован<br>
+            <b>[20:30]</b> Новая жалоба на объявление
+          </div>
+          <nav class="nav">
+            <span class="on"><i>◉</i>Core</span>
+            <span><i>○</i>Push</span>
+            <span><i>○</i>Media</span>
+            <span><i>○</i>Top</span>
+            <span><i>○</i>Mod</span>
+          </nav>
+        </div>
+      </div>
+      <p class="caption">2C · голограмма JARVIS · кольцевые датчики · лог событий</p>
+    </div>
+  </section>
+
+  <script>
+    const buttons = document.querySelectorAll('.switcher button');
+    buttons.forEach((btn) => btn.addEventListener('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.variant').forEach((v) => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.v).classList.add('active');
+    }));
+  </script>
+</body>
+</html>

@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EKB Admin — 3 варианта · Iron Awards</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@500;700;900&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #d4af37;
+      --gold-bright: #f0d78c;
+      --gold-deep: #8a6a1a;
+      --iron-red: #b91c1c;
+      --iron-red-hot: #ef4444;
+      --arc: #38bdf8;
+      --arc-hot: #7dd3fc;
+      --ink: #07090f;
+      --panel: rgba(12, 16, 28, 0.72);
+      --line: rgba(212, 175, 55, 0.35);
+      --muted: rgba(226, 232, 240, 0.65);
+      --white: #f8fafc;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: #030508;
+      color: var(--white);
+      font-family: "Rajdhani", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* —— switcher —— */
+    .switcher {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      gap: .5rem;
+      padding: .75rem 1rem;
+      background: rgba(3, 5, 8, .92);
+      border-bottom: 1px solid rgba(212, 175, 55, .25);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .switcher h1 {
+      font-family: "Orbitron", sans-serif;
+      font-size: .72rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin: 0 .75rem 0 0;
+      color: var(--gold-bright);
+      flex: 1 1 auto;
+    }
+    .switcher button {
+      font-family: "Orbitron", sans-serif;
+      font-size: .65rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--gold-bright);
+      padding: .55rem .85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .switcher button:hover { background: rgba(212,175,55,.12); }
+    .switcher button.active {
+      background: linear-gradient(135deg, #d4af37, #8a6a1a);
+      color: #111;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .variant { display: none; min-height: calc(100vh - 58px); }
+    .variant.active { display: block; }
+
+    /* shared phone frame */
+    .stage {
+      min-height: calc(100vh - 58px);
+      display: grid;
+      place-items: center;
+      padding: 1.5rem 1rem 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .phone {
+      width: min(390px, 100%);
+      border-radius: 36px;
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow:
+        0 0 0 1px rgba(212,175,55,.15),
+        0 40px 100px rgba(0,0,0,.65),
+        0 0 80px rgba(185,28,28,.12);
+      overflow: hidden;
+      position: relative;
+      isolation: isolate;
+    }
+    .phone-inner { min-height: 760px; position: relative; }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: .85rem 1.25rem .35rem;
+      font-size: .75rem;
+      letter-spacing: .08em;
+      opacity: .75;
+      font-family: "Orbitron", sans-serif;
+    }
+    .brand {
+      font-family: "Cinzel", serif;
+      font-weight: 900;
+      font-size: 1.65rem;
+      letter-spacing: .08em;
+      line-height: 1;
+    }
+    .eyebrow {
+      font-family: "Orbitron", sans-serif;
+      font-size: .62rem;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      margin-bottom: .35rem;
+    }
+    .headline {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 2.4rem;
+      letter-spacing: .04em;
+      line-height: .95;
+      margin: 0 0 .4rem;
+    }
+    .sub {
+      font-size: .98rem;
+      line-height: 1.35;
+      color: var(--muted);
+      margin: 0;
+      max-width: 28ch;
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      margin-top: 1.1rem;
+      padding: .85rem 1.25rem;
+      border: none;
+      border-radius: 999px;
+      font-family: "Orbitron", sans-serif;
+      font-size: .68rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav {
+      position: absolute;
+      left: 12px; right: 12px; bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: .25rem;
+      padding: .55rem .4rem;
+      border-radius: 22px;
+      font-size: .62rem;
+      text-align: center;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      font-family: "Orbitron", sans-serif;
+    }
+    .nav span { opacity: .55; display: grid; gap: .2rem; place-items: center; }
+    .nav span.on { opacity: 1; }
+    .nav i {
+      width: 22px; height: 22px; border-radius: 8px;
+      display: grid; place-items: center; font-style: normal; font-size: .8rem;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .65rem;
+      margin-top: 1.25rem;
+    }
+    .stat {
+      padding: .85rem .9rem;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat b {
+      display: block;
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .stat small {
+      opacity: .65;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-size: .68rem;
+    }
+    .list {
+      margin-top: 1rem;
+      display: grid;
+      gap: .55rem;
+    }
+    .row {
+      display: flex;
+      gap: .75rem;
+      align-items: center;
+      padding: .7rem .8rem;
+      border-radius: 14px;
+    }
+    .medal {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-family: "Cinzel", serif;
+      font-weight: 700;
+      font-size: .85rem;
+      flex-shrink: 0;
+    }
+    .row strong { display: block; font-size: .95rem; }
+    .row em { font-style: normal; font-size: .78rem; opacity: .6; }
+
+    /* ========== V1: ARC GOLD GALA ========== */
+    .v1 .stage {
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212,175,55,.28), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 80% 90%, rgba(185,28,28,.22), transparent 50%),
+        linear-gradient(165deg, #0a0c12 0%, #141018 40%, #0b0a0f 100%);
+    }
+    .v1 .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          transparent 0 80px,
+          rgba(212,175,55,.03) 80px 81px
+        );
+      pointer-events: none;
+    }
+    .v1 .phone {
+      background: linear-gradient(180deg, #12141c 0%, #0a0b10 100%);
+    }
+    .v1 .phone-inner {
+      background:
+        radial-gradient(circle at 50% 18%, rgba(212,175,55,.22), transparent 42%),
+        radial-gradient(circle at 20% 80%, rgba(185,28,28,.18), transparent 40%),
+        linear-gradient(180deg, #161821 0%, #0c0d13 55%, #090a0f 100%);
+      padding: 0 1.15rem 5.5rem;
+    }
+    .v1 .eyebrow { color: var(--gold); }
+    .v1 .brand {
+      background: linear-gradient(120deg, #f0d78c, #d4af37 45%, #8a6a1a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(212,175,55,.35));
+    }
+    .v1 .headline { color: #fff8e7; }
+    .v1 .cta {
+      background: linear-gradient(135deg, #f0d78c, #d4af37 40%, #a67c1a);
+      color: #1a1204;
+      box-shadow: 0 0 24px rgba(212,175,55,.35);
+    }
+    .v1 .stat {
+      background: linear-gradient(145deg, rgba(212,175,55,.12), rgba(255,255,255,.03));
+      border: 1px solid rgba(212,175,55,.28);
+    }
+    .v1 .stat b { color: var(--gold-bright); }
+    .v1 .row {
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(212,175,55,.18);
+    }
+    .v1 .medal {
+      background: linear-gradient(145deg, #f0d78c, #8a6a1a);
+      color: #1a1204;
+      box-shadow: 0 0 12px rgba(212,175,55,.4);
+    }
+    .v1 .nav {
+      background: rgba(8, 9, 14, .88);
+      border: 1px solid rgba(212,175,55,.3);
+      box-shadow: 0 0 30px rgba(212,175,55,.12);
+    }
+    .v1 .nav span.on { color: var(--gold-bright); }
+    .v1 .nav span.on i {
+      background: linear-gradient(135deg, #d4af37, #8a6a1a);
+      color: #111;
+    }
+    .v1 .arc-ring {
+      position: absolute;
+      top: 52px; right: 18px;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      border: 2px solid rgba(212,175,55,.45);
+      box-shadow:
+        inset 0 0 20px rgba(212,175,55,.25),
+        0 0 24px rgba(212,175,55,.2);
+      display: grid; place-items: center;
+    }
+    .v1 .arc-ring::after {
+      content: "";
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f0d78c, #d4af37 50%, #8a6a1a);
+      box-shadow: 0 0 20px rgba(240,215,140,.7);
+      animation: pulseGold 2.4s ease-in-out infinite;
+    }
+    .v1 .laurel {
+      margin-top: .85rem;
+      font-family: "Cinzel", serif;
+      font-size: .72rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(240,215,140,.7);
+    }
+
+    /* ========== V2: REACTOR HUD ========== */
+    .v2 .stage {
+      background:
+        radial-gradient(circle at 50% 40%, rgba(56,189,248,.16), transparent 45%),
+        radial-gradient(ellipse at 10% 10%, rgba(185,28,28,.2), transparent 40%),
+        linear-gradient(180deg, #020617 0%, #0b1224 50%, #020617 100%);
+    }
+    .v2 .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+      pointer-events: none;
+    }
+    .v2 .phone {
+      background: #040812;
+      box-shadow:
+        0 0 0 1px rgba(56,189,248,.25),
+        0 40px 100px rgba(0,0,0,.7),
+        0 0 60px rgba(56,189,248,.15);
+    }
+    .v2 .phone-inner {
+      background:
+        radial-gradient(circle at 70% 12%, rgba(56,189,248,.25), transparent 35%),
+        linear-gradient(180deg, #07111f 0%, #040912 100%);
+      padding: 0 1.1rem 5.5rem;
+    }
+    .v2 .eyebrow { color: var(--arc-hot); }
+    .v2 .brand {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: .2em;
+      color: var(--arc-hot);
+      text-shadow: 0 0 24px rgba(56,189,248,.55);
+    }
+    .v2 .headline {
+      font-family: "Orbitron", sans-serif;
+      font-size: 1.55rem;
+      letter-spacing: .06em;
+      background: linear-gradient(90deg, #fff, #7dd3fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .v2 .cta {
+      background: transparent;
+      color: var(--arc-hot);
+      border: 1px solid rgba(56,189,248,.55);
+      border-radius: 10px;
+      box-shadow: inset 0 0 20px rgba(56,189,248,.12), 0 0 18px rgba(56,189,248,.2);
+    }
+    .v2 .stat {
+      background: rgba(8, 20, 40, .7);
+      border: 1px solid rgba(56,189,248,.28);
+      border-radius: 8px;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    }
+    .v2 .stat b { color: var(--arc-hot); text-shadow: 0 0 12px rgba(56,189,248,.4); }
+    .v2 .row {
+      background: rgba(8, 20, 40, .55);
+      border: 1px solid rgba(56,189,248,.18);
+      border-radius: 8px;
+    }
+    .v2 .medal {
+      background: rgba(56,189,248,.12);
+      border: 1px solid rgba(56,189,248,.5);
+      color: var(--arc-hot);
+      border-radius: 6px;
+      font-family: "Orbitron", sans-serif;
+    }
+    .v2 .nav {
+      background: rgba(4, 10, 22, .92);
+      border: 1px solid rgba(56,189,248,.3);
+      border-radius: 12px;
+    }
+    .v2 .nav span.on { color: var(--arc-hot); }
+    .v2 .nav span.on i {
+      background: rgba(56,189,248,.2);
+      border: 1px solid rgba(56,189,248,.5);
+      color: var(--arc-hot);
+      border-radius: 6px;
+    }
+    .v2 .hud-corner {
+      position: absolute;
+      width: 28px; height: 28px;
+      border: 2px solid rgba(56,189,248,.45);
+      top: 48px; left: 14px;
+      border-right: none; border-bottom: none;
+    }
+    .v2 .hud-corner.r {
+      left: auto; right: 14px;
+      border-left: none; border-right: 2px solid rgba(56,189,248,.45);
+    }
+    .v2 .scan {
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--arc), transparent);
+      animation: scan 3.2s linear infinite;
+      opacity: .55;
+    }
+    .v2 .reactor {
+      width: 88px; height: 88px;
+      margin: .4rem auto 1rem;
+      border-radius: 50%;
+      border: 2px solid rgba(56,189,248,.5);
+      box-shadow: 0 0 40px rgba(56,189,248,.35), inset 0 0 30px rgba(56,189,248,.2);
+      display: grid; place-items: center;
+      position: relative;
+    }
+    .v2 .reactor::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      border: 1px dashed rgba(56,189,248,.35);
+      animation: spin 12s linear infinite;
+    }
+    .v2 .reactor core {
+      display: block;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #e0f2fe, #38bdf8 55%, #0369a1);
+      box-shadow: 0 0 30px rgba(56,189,248,.8);
+      animation: pulseArc 2s ease-in-out infinite;
+    }
+
+    /* ========== V3: STARK AWARDS NIGHT ========== */
+    .v3 .stage {
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(185,28,28,.45), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(212,175,55,.18), transparent 50%),
+        linear-gradient(180deg, #1a0508 0%, #0c0608 45%, #050305 100%);
+    }
+    .v3 .stage::before {
+      content: "";
+      position: absolute;
+      top: -20%; left: 50%;
+      transform: translateX(-50%);
+      width: 40%; height: 70%;
+      background: linear-gradient(180deg, rgba(255,240,200,.12), transparent 70%);
+      filter: blur(28px);
+      pointer-events: none;
+    }
+    .v3 .phone {
+      background: #12080a;
+      box-shadow:
+        0 0 0 1px rgba(185,28,28,.35),
+        0 40px 120px rgba(80,0,0,.55),
+        0 0 80px rgba(212,175,55,.12);
+    }
+    .v3 .phone-inner {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(239,68,68,.28), transparent 45%),
+        radial-gradient(circle at 50% 30%, rgba(212,175,55,.12), transparent 40%),
+        linear-gradient(180deg, #2a0c12 0%, #12080a 50%, #0a0506 100%);
+      padding: 0 1.15rem 5.5rem;
+    }
+    .v3 .eyebrow { color: #fca5a5; }
+    .v3 .brand {
+      font-family: "Cinzel", serif;
+      background: linear-gradient(120deg, #fff1c9, #d4af37 40%, #ef4444 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .v3 .headline {
+      font-family: "Cinzel", serif;
+      font-weight: 700;
+      font-size: 1.85rem;
+      letter-spacing: .04em;
+      color: #fff5e6;
+      text-shadow: 0 8px 40px rgba(185,28,28,.45);
+    }
+    .v3 .cta {
+      background: linear-gradient(135deg, #ef4444, #991b1b 55%, #7f1d1d);
+      color: #fff5f5;
+      border: 1px solid rgba(252,165,165,.35);
+      box-shadow: 0 0 28px rgba(239,68,68,.35);
+    }
+    .v3 .curtain {
+      height: 6px;
+      margin: .4rem 0 1rem;
+      background: linear-gradient(90deg, transparent, #d4af37, #ef4444, #d4af37, transparent);
+      border-radius: 999px;
+      box-shadow: 0 0 16px rgba(212,175,55,.45);
+    }
+    .v3 .stat {
+      background: linear-gradient(160deg, rgba(185,28,28,.22), rgba(20,8,10,.7));
+      border: 1px solid rgba(212,175,55,.28);
+      border-radius: 18px;
+    }
+    .v3 .stat b {
+      background: linear-gradient(90deg, #f0d78c, #fff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .v3 .row {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(252,165,165,.15);
+      border-left: 3px solid var(--gold);
+    }
+    .v3 .medal {
+      background: radial-gradient(circle at 30% 30%, #fff1c9, #d4af37 45%, #92400e);
+      color: #3b1f05;
+      box-shadow: 0 0 16px rgba(212,175,55,.45);
+    }
+    .v3 .nav {
+      background: linear-gradient(180deg, rgba(40,10,14,.95), rgba(12,5,7,.98));
+      border: 1px solid rgba(212,175,55,.28);
+    }
+    .v3 .nav span.on { color: #fca5a5; }
+    .v3 .nav span.on i {
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(239,68,68,.5);
+    }
+    .v3 .spotlight {
+      position: absolute;
+      top: 40px; left: 50%;
+      transform: translateX(-50%);
+      width: 140px; height: 140px;
+      background: radial-gradient(circle, rgba(255,240,200,.2), transparent 70%);
+      pointer-events: none;
+      animation: glow 3s ease-in-out infinite;
+    }
+    .v3 .trophy {
+      width: 56px; height: 56px;
+      margin: 0 auto .75rem;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 1.6rem;
+      background: radial-gradient(circle at 35% 30%, #fff1c9, #d4af37 50%, #78350f);
+      box-shadow: 0 0 30px rgba(212,175,55,.45);
+      border: 2px solid rgba(255,241,201,.5);
+    }
+
+    .caption {
+      position: absolute;
+      bottom: 18px;
+      left: 0; right: 0;
+      text-align: center;
+      font-family: "Orbitron", sans-serif;
+      font-size: .62rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: rgba(248,250,252,.45);
+      padding: 0 1rem;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); opacity: .9; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    @keyframes pulseArc {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(56,189,248,.6); }
+      50% { transform: scale(1.08); box-shadow: 0 0 40px rgba(56,189,248,.95); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes scan {
+      0% { top: 40px; opacity: 0; }
+      10% { opacity: .7; }
+      90% { opacity: .7; }
+      100% { top: 700px; opacity: 0; }
+    }
+    @keyframes glow {
+      0%, 100% { opacity: .55; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="switcher">
+    <h1>EKB Admin · Iron Awards</h1>
+    <button class="active" data-v="1">01 · Arc Gold Gala</button>
+    <button data-v="2">02 · Reactor HUD</button>
+    <button data-v="3">03 · Stark Night</button>
+  </div>
+
+  <!-- VARIANT 1 -->
+  <section class="variant v1 active" id="v1">
+    <div class="stage">
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="status"><span>9:41</span><span>EKB · ADMIN</span></div>
+          <div class="arc-ring" aria-hidden="true"></div>
+          <div style="padding-top:1.1rem">
+            <div class="eyebrow">Awards Command</div>
+            <div class="brand">EKBKG</div>
+            <p class="laurel">— hall of winners —</p>
+            <h2 class="headline" style="margin-top:.9rem">Панель<br>чемпионов</h2>
+            <p class="sub">Пуши, карусель и рекомендации — как сцена наград: золото, фокус, контроль.</p>
+            <button class="cta">Открыть обзор →</button>
+            <div class="stat-grid">
+              <div class="stat"><b>128</b><small>устройства</small></div>
+              <div class="stat"><b>14</b><small>подписки</small></div>
+              <div class="stat"><b>5</b><small>рекоменд.</small></div>
+              <div class="stat"><b>3</b><small>жалобы</small></div>
+            </div>
+            <div class="list">
+              <div class="row">
+                <div class="medal">1</div>
+                <div><strong>Квартира</strong><em>42 подписчика · топ категория</em></div>
+              </div>
+              <div class="row">
+                <div class="medal">2</div>
+                <div><strong>Работа</strong><em>28 подписчиков</em></div>
+              </div>
+              <div class="row">
+                <div class="medal">3</div>
+                <div><strong>Авто</strong><em>19 подписчиков</em></div>
+              </div>
+            </div>
+          </div>
+          <nav class="nav">
+            <span class="on"><i>■</i>Обзор</span>
+            <span><i>□</i>Push</span>
+            <span><i>□</i>Слайды</span>
+            <span><i>□</i>Топ</span>
+            <span><i>□</i>Жалобы</span>
+          </nav>
+        </div>
+      </div>
+      <p class="caption">V1 · чёрный металл · золотая фольга · красные блики</p>
+    </div>
+  </section>
+
+  <!-- VARIANT 2 -->
+  <section class="variant v2" id="v2">
+    <div class="stage">
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="scan" aria-hidden="true"></div>
+          <div class="hud-corner"></div>
+          <div class="hud-corner r"></div>
+          <div class="status"><span>21:07</span><span>SYS · ONLINE</span></div>
+          <div style="text-align:center;padding-top:.6rem">
+            <div class="eyebrow">Stark Protocol</div>
+            <div class="brand">EKB // ADMIN</div>
+            <div class="reactor"><core></core></div>
+            <h2 class="headline">MISSION<br>CONTROL</h2>
+            <p class="sub" style="margin:0 auto">HUD-панель: энергия реактора, сетка, мгновенные команды рассылки.</p>
+            <button class="cta">Initialize Push</button>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><b>128</b><small>tokens</small></div>
+            <div class="stat"><b>97%</b><small>uptime</small></div>
+            <div class="stat"><b>5</b><small>featured</small></div>
+            <div class="stat"><b>0</b><small>alerts</small></div>
+          </div>
+          <div class="list">
+            <div class="row">
+              <div class="medal">A1</div>
+              <div><strong>BROADCAST READY</strong><em>channel · category filter</em></div>
+            </div>
+            <div class="row">
+              <div class="medal">A2</div>
+              <div><strong>CAROUSEL SYNC</strong><em>7 active slides</em></div>
+            </div>
+            <div class="row">
+              <div class="medal">A3</div>
+              <div><strong>MOD QUEUE</strong><em>3 reports pending</em></div>
+            </div>
+          </div>
+          <nav class="nav">
+            <span class="on"><i>◈</i>HUD</span>
+            <span><i>◎</i>Push</span>
+            <span><i>▣</i>Media</span>
+            <span><i>★</i>Top</span>
+            <span><i>⚠</i>Mod</span>
+          </nav>
+        </div>
+      </div>
+      <p class="caption">V2 · arc reactor · cyan HUD · tech grid</p>
+    </div>
+  </section>
+
+  <!-- VARIANT 3 -->
+  <section class="variant v3" id="v3">
+    <div class="stage">
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="spotlight" aria-hidden="true"></div>
+          <div class="status"><span>20:00</span><span>LIVE · AWARDS</span></div>
+          <div style="text-align:center;padding-top:1rem;position:relative;z-index:1">
+            <div class="trophy">🏆</div>
+            <div class="eyebrow">Red Carpet Edition</div>
+            <div class="brand">EKBKG</div>
+            <div class="curtain"></div>
+            <h2 class="headline">Ночь<br>победителей</h2>
+            <p class="sub" style="margin:.5rem auto 0">Сцена, прожектор, золотые медали категорий — админка как церемония.</p>
+            <button class="cta">Выйти на сцену</button>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><b>128</b><small>гости зала</small></div>
+            <div class="stat"><b>14</b><small>номинанты</small></div>
+            <div class="stat"><b>5</b><small>лауреаты</small></div>
+            <div class="stat"><b>3</b><small>спорные</small></div>
+          </div>
+          <div class="list">
+            <div class="row">
+              <div class="medal">★</div>
+              <div><strong>Лучшая категория</strong><em>Квартира · 42 голоса</em></div>
+            </div>
+            <div class="row">
+              <div class="medal">★</div>
+              <div><strong>Лучший пуш</strong><em>«Новые квартиры сегодня»</em></div>
+            </div>
+            <div class="row">
+              <div class="medal">★</div>
+              <div><strong>Выбор жюри</strong><em>рекомендации недели</em></div>
+            </div>
+          </div>
+          <nav class="nav">
+            <span class="on"><i>★</i>Зал</span>
+            <span><i>✦</i>Пуш</span>
+            <span><i>◈</i>Слайды</span>
+            <span><i>◆</i>Топ</span>
+            <span><i>◇</i>Жалобы</span>
+          </nav>
+        </div>
+      </div>
+      <p class="caption">V3 · красная сцена · золото · прожектор awards</p>
+    </div>
+  </section>
+
+  <script>
+    const buttons = document.querySelectorAll('.switcher button');
+    const variants = document.querySelectorAll('.variant');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        variants.forEach((v) => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('v' + btn.dataset.v).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
